@@ -1,6 +1,6 @@
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { S, put, mutate, exOf } from './state.js';
-import { Icon, ExImg, Header, LargeHeader, BackBtn, push, pop, openSheet, confirmSheet, showToast, Empty } from './ui.js';
+import { Icon, ExImg, Header, LargeHeader, BackBtn, push, pop, openSheet, confirmSheet, showToast, Empty, DecInput } from './ui.js';
 import {
   nutrition, buildWeek, blockAt, weekIndex, suggestGoal, newPlan, sessionToWorkout, completedDays, weightTrend,
   autoAdjust, suggestLoad, alternativesFor, WEEKDAYS, ACTIVITY, GOALS, LEVELS, EQUIP,
@@ -70,8 +70,8 @@ export function PlanSetup() {
           : html`<label>Height (cm)<input inputmode="numeric" value=${p.cm ? Math.round(p.cm) : ''} onInput=${e => set({ cm: e.target.value.replace(/\D/g, '') })} /></label>`}
       </div>
       <div class="two">
-        <label>Weight now (${S.settings.unit})<input inputmode="decimal" value=${wIn(p.kg)} onInput=${e => set({ kg: wOut(e.target.value.replace(',', '.')) })} /></label>
-        <label>Goal weight (${S.settings.unit})<input inputmode="decimal" value=${wIn(p.goalKg)} onInput=${e => set({ goalKg: wOut(e.target.value.replace(',', '.')) })} /></label>
+        <label>Weight now (${S.settings.unit})<${DecInput} value=${p.kg} show=${wIn} onValue=${v => set({ kg: wOut(v) })} /></label>
+        <label>Goal weight (${S.settings.unit})<${DecInput} value=${p.goalKg} show=${wIn} onValue=${v => set({ goalKg: wOut(v) })} /></label>
       </div>
       <label>Main goal<select value=${p.goal} onChange=${e => { setGoalTouched(true); set({ goal: e.target.value }); }}>
         <option value="" disabled>Choose…</option>${Object.entries(GOALS).map(([k, v]) => html`<option value=${k}>${v}</option>`)}</select></label>
@@ -79,7 +79,7 @@ export function PlanSetup() {
         <div class="lbl">How fast?<${Seg} k="pace" opts=${[['auto', 'Recommended'], ['rate', `${S.settings.unit} per week`], ['weeks', 'Weeks to goal']]} /></div>
         ${p.pace === 'auto' && html`<p class="mut small">Recommended for you: ${showPace(n.recKg)} a week${n.weeks ? ` (about ${n.weeks} weeks)` : ''}. The healthy maximum is ${showPace(n.maxKg)} a week.</p>`}
         ${p.pace === 'rate' && html`<label>${n.loseDir ? 'Lose' : 'Gain'} per week (${S.settings.unit})
-          <input inputmode="decimal" placeholder=${`e.g. ${wIn(n.recKg)}`} value=${p.paceKg === '' ? '' : wIn(p.paceKg)} onInput=${e => { const v = e.target.value.replace(',', '.'); set({ paceKg: v === '' ? '' : wOut(v) }); }} /></label>
+          <${DecInput} placeholder=${`e.g. ${wIn(n.recKg)}`} value=${p.paceKg} show=${v => String(Math.round((lbs() ? v / KG_PER_LB : v) * 100) / 100)} onValue=${v => set({ paceKg: wOut(v) })} /></label>
           ${+p.paceKg > 0 && n.weeks && html`<p class="mut small">About ${n.weeks} weeks · around ${fmtDate(Date.now() + n.weeks * 7 * 864e5, { day: 'numeric', month: 'short', year: 'numeric' })}</p>`}`}
         ${p.pace === 'weeks' && html`<label>Reach ${showKg(+p.goalKg)} in how many weeks?
           <input inputmode="numeric" placeholder=${n.minWeeks ? `at least ${n.minWeeks}` : ''} value=${p.paceWeeks} onInput=${e => set({ paceWeeks: e.target.value.replace(/\D/g, '') })} /></label>

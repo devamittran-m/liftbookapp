@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useMemo } from '../vendor/preact-htm.js';
 import { S, mutate, put, exOf } from './state.js';
-import { Icon, LargeHeader, Header, BackBtn, push, pop, openSheet, confirmSheet, promptSheet, showToast, goTab } from './ui.js';
+import { Icon, LargeHeader, Header, BackBtn, push, pop, openSheet, confirmSheet, promptSheet, showToast, goTab, DecInput } from './ui.js';
 import { Rings, StackBars } from './charts.js';
 import { MicFab, startVoice } from './voice.js';
 import {
@@ -148,8 +148,8 @@ export function ProfileSetup() {
       <div class="lbl">Sex<div class="seg small inline wrap">${[['male', 'Male'], ['female', 'Female']].map(([v, l]) => html`<button class=${p.sex === v ? 'on' : ''} onClick=${() => setP({ ...p, sex: v })}>${l}</button>`)}</div></div>
       <label>Age<input inputmode="numeric" value=${p.age} onInput=${e => setP({ ...p, age: e.target.value.replace(/\D/g, '') })} /></label>
       <label>Height (cm)<input inputmode="numeric" value=${p.cm} onInput=${e => setP({ ...p, cm: e.target.value.replace(/\D/g, '') })} /></label>
-      <label>Weight (${S.settings.unit})<input inputmode="decimal" value=${kg === '' ? '' : Math.round((lbs ? kg / KG_PER_LB : kg) * 10) / 10}
-        onInput=${e => { const v = parseFloat(e.target.value.replace(',', '.')); setKg(isNaN(v) ? '' : lbs ? v * KG_PER_LB : v); }} /></label>
+      <label>Weight (${S.settings.unit})<${DecInput} value=${kg} show=${v => String(Math.round((lbs ? v / KG_PER_LB : v) * 10) / 10)}
+        onValue=${v => setKg(v === '' ? '' : lbs ? v * KG_PER_LB : v)} /></label>
       <p class="mut small">Used for resting calories (Mifflin-St Jeor), step length and activity calories. Stays on this phone.</p>
       <button class="btn primary wide big" onClick=${save}>Save</button>
     </div>

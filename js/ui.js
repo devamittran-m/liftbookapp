@@ -130,6 +130,24 @@ export function showToast(msg, action = null) {
 }
 export const ToastHost = () => toast.msg ? html`<div class="toast">${toast.msg}${toast.action && html`<button onClick=${() => { const a = toast.action; toast.msg = ''; toast.action = null; emit(); a.run(); }}>${toast.action.label}</button>`}</div>` : null;
 
+// Decimal number field that keeps what you type ("82." stays "82.") and
+// passes a number (or '') up. `show` formats the stored value for display.
+export function DecInput({ value, onValue, show = v => String(v), placeholder = '' }) {
+  const fmt = v => (v === '' || v == null || isNaN(v) ? '' : show(v));
+  const [txt, setTxt] = useState(fmt(value));
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) setTxt(fmt(value)); }, [value]);
+  return html`<input inputmode="decimal" placeholder=${placeholder} value=${txt}
+    onFocus=${() => { focused.current = true; }}
+    onBlur=${() => { focused.current = false; setTxt(fmt(value)); }}
+    onInput=${e => {
+      const t = e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
+      setTxt(t);
+      const n = parseFloat(t);
+      onValue(t === '' || isNaN(n) ? '' : n);
+    }} />`;
+}
+
 // Big iOS-style title for the root of each tab
 export function LargeHeader({ title, sub, right }) {
   return html`<header class="lhdr"><div><small>${sub || ''}</small><h1>${title}</h1></div><div class="hr">${right}</div></header>`;
