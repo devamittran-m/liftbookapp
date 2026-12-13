@@ -72,3 +72,37 @@ export function Meters({ rows, fmt = v => v }) {
     <span class="m-v">${fmt(r.v)}</span>
   </div>`)}</div>`;
 }
+
+// Concentric activity rings. rings: [{v, goal, color, label}] outer → inner
+export function Rings({ rings, size = 150, stroke = 15 }) {
+  const c = size / 2;
+  return html`<svg class="rings" width=${size} height=${size} viewBox=${`0 0 ${size} ${size}`} role="img"
+    aria-label=${rings.map(r => `${r.label} ${Math.round((r.v / (r.goal || 1)) * 100)}%`).join(', ')}>
+    ${rings.map((r, i) => {
+      const rad = c - stroke / 2 - i * (stroke + 4);
+      const len = 2 * Math.PI * rad;
+      const pct = Math.min(r.v / (r.goal || 1), 1);
+      const over = r.v > r.goal;
+      return html`<g>
+        <circle cx=${c} cy=${c} r=${rad} fill="none" stroke=${r.color} stroke-opacity=".18" stroke-width=${stroke} />
+        <circle cx=${c} cy=${c} r=${rad} fill="none" stroke=${r.color} stroke-width=${stroke} stroke-linecap="round"
+          stroke-dasharray=${`${Math.max(0.001, pct * len)} ${len}`} transform=${`rotate(-90 ${c} ${c})`} class="ring-arc" />
+        ${over && html`<circle cx=${c} cy=${c - rad} r=${stroke / 2 - 2} fill="#fff" fill-opacity=".5" />`}
+      </g>`;
+    })}
+  </svg>`;
+}
+
+// Stacked bars with an optional goal line. bars: [{label, parts: [n...], title}]
+export function StackBars({ bars, colors, goal, fmt = v => v, height = 170, showVals = true }) {
+  const totals = bars.map(b => b.parts.reduce((a, x) => a + x, 0));
+  const max = Math.max(1, goal || 0, ...totals) * 1.08;
+  return html`<div class="sbars" style=${`height:${height}px`}>
+    ${goal ? html`<div class="sb-goal" style=${`bottom:calc(18px + ${(goal / max).toFixed(4)} * (${height}px - 35px))`}><span>${fmt(goal)}</span></div>` : ''}
+    ${bars.map((b, i) => html`<div class=${'sb' + (b.on ? ' on' : '')} title=${b.title || ''}>
+      <span class="sb-v">${showVals && totals[i] ? fmt(totals[i]) : ''}</span>
+      <div class="sb-c">${b.parts.map((v, j) => v > 0 && html`<div class="sb-p" style=${`height:${(v / max) * 100}%;background:${colors[j]}`}></div>`).reverse()}</div>
+      <span class="sb-l">${b.label}</span>
+    </div>`)}
+  </div>`;
+}

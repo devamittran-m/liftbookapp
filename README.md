@@ -13,6 +13,12 @@ A personal workout tracker for iPhone (installable web app, works offline).
 - kg / lbs, follows the iPhone's light or dark mode
 - Data stays on the phone; export/import backups from Settings
 
+- Today dashboard: activity rings (steps, active calories, move minutes), calories burned vs eaten, timeline
+- Voice logging: say sets during a workout ("bench press 80 for 5", "same again", "undo") or log food, activities, steps and weight
+- Steps: sync from Apple Health with an iPhone Shortcut, or enter/speak them
+- Food and activity log (built-in common foods incl. Indian dishes; activity calories from the 2024 Compendium of Physical Activities)
+- Stats: week / month / year steps and calories, daily and monthly totals, plus training charts
+
 ## Install on iPhone
 Open https://devamittran-m.github.io/liftbookapp/ in Safari → Share → Add to Home Screen.
 

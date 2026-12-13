@@ -1,6 +1,6 @@
 import { html, useState, useRef } from '../vendor/preact-htm.js';
 import { S, put, mutate, exOf, recordsFor } from './state.js';
-import { Icon, Header, BackBtn, push, openSheet, confirmSheet, showToast, Empty } from './ui.js';
+import { Icon, Header, BackBtn, push, openSheet, confirmSheet, promptSheet, showToast, Empty } from './ui.js';
 import { Bars, Meters, LineChart } from './charts.js';
 import { exportData, parseImport, requestPersist } from './store.js';
 import {
@@ -8,7 +8,7 @@ import {
 } from './util.js';
 import { cacheAllImages, imageCacheState } from './offline.js';
 
-export function ProgressTab() {
+export function ProgressTab({ bare } = {}) {
   const unit = S.settings.unit;
   const ws = S.workouts;
   const [range, setRange] = useState(8);
@@ -51,7 +51,7 @@ export function ProgressTab() {
   const total = ws.reduce((a, w) => a + workoutVolume(w), 0);
 
   return html`<div class="page">
-    <${Header} title="Progress" right=${html`<button class="iconbtn" aria-label="Settings" onClick=${() => push({ type: 'settings' })}><${Icon} n="gear" /></button>`} />
+    ${!bare && html`<${Header} title="Progress" right=${html`<button class="iconbtn" aria-label="Settings" onClick=${() => push({ type: 'settings' })}><${Icon} n="gear" /></button>`} />`}
     <div class="pad">
       <${BackupNag} />
       <div class="stats3 card"><div><small>Workouts</small><b>${ws.length}</b></div><div><small>Week streak</small><b>${streak}</b></div><div><small>Total volume</small><b>${fmtBig(total, unit)}</b></div></div>
@@ -139,6 +139,20 @@ export function Settings() {
       <div class="card list">
         <div class="li"><span>Weight</span><div class="seg small inline">${['kg', 'lbs'].map(u => html`<button class=${st.unit === u ? 'on' : ''} onClick=${() => set({ unit: u })}>${u}</button>`)}</div></div>
       </div>
+      <h3>You</h3>
+      <div class="card list">
+        <button class="li" onClick=${() => push({ type: 'profile' })}><span>Height, age & weight</span><small class="mut">${(st.profile || (S.plan && S.plan.profile)) ? 'Set' : 'Not set'}</small><${Icon} n="chev" s=16 /></button>
+        <button class="li" onClick=${() => push({ type: 'health' })}><span>Apple Health steps sync</span><small class="mut">${st.healthSynced ? 'Last ' + fmtDate(st.healthSynced, { day: 'numeric', month: 'short' }) : 'Set up'}</small><${Icon} n="chev" s=16 /></button>
+      </div>
+      <h3>Daily goals</h3>
+      <div class="card list">
+        ${[['steps', 'Steps', 8000], ['active', 'Active calories', 400], ['move', 'Move minutes', 30]].map(([gk, gl, def]) => html`<button class="li" onClick=${() => promptSheet(gl + ' goal', String((st.goals || {})[gk] || def), v => { const n = parseInt(v.replace(/\D/g, ''), 10); if (n > 0) mutate('settings', s => { s.goals = { ...(s.goals || {}), [gk]: n }; }); })}>
+          <span>${gl}</span><b>${((st.goals || {})[gk] || def).toLocaleString()}</b><${Icon} n="chev" s=16 /></button>`)}
+      </div>
+      <h3>Voice</h3>
+      <div class="card list">
+        <div class="li"><span>Voice input</span><div class="seg small inline">${[[false, 'Live listening'], [true, 'Keyboard dictation']].map(([v, l]) => html`<button class=${!!st.voiceTyped === v ? 'on' : ''} onClick=${() => set({ voiceTyped: v })}>${l}</button>`)}</div></div>
+      </div>
       <h3>Workout</h3>
       <div class="card list">
         <button class="li" onClick=${() => openSheet({ title: 'Default rest timer', actions: [0, 30, 45, 60, 90, 120, 150, 180, 240].map(v => ({ label: v ? `${v}s` : 'Off', on: st.rest === v, run: () => set({ rest: v }) })) })}>
@@ -156,7 +170,8 @@ export function Settings() {
         <button class="li" onClick=${() => file.current.click()}><${Icon} n="upload" s=18 /><span>Import backup</span></button>
         <input type="file" accept="application/json,.json" ref=${file} hidden onChange=${onImport} />
         <button class="li danger" onClick=${() => confirmSheet('Delete ALL workouts, routines and settings from this phone? Export a backup first if you might want them.', 'Delete everything', () => {
-          for (const k of ['workouts', 'routines', 'folders', 'custom', 'body']) put(k, []);
+          for (const k of ['workouts', 'routines', 'folders', 'custom', 'body', 'journal']) put(k, []);
+          put('steps', {});
           put('active', null);
           put('plan', null);
           showToast('All data deleted');

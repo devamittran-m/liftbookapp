@@ -37,7 +37,7 @@ export function WorkoutCard({ w }) {
   </button>`;
 }
 
-export function HistoryTab() {
+export function HistoryTab({ bare } = {}) {
   const now = new Date();
   const [month, setMonth] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const groups = [];
@@ -47,7 +47,7 @@ export function HistoryTab() {
     groups.at(-1).items.push(w);
   }
   return html`<div class="page">
-    <${Header} title="History" />
+    ${!bare && html`<${Header} title="History" />`}
     <div class="pad">
       <${Calendar} month=${month} setMonth=${setMonth} />
       ${!S.workouts.length && html`<${Empty} icon="clock" title="No workouts yet" text="Finished workouts appear here with their sets, volume and records." />`}

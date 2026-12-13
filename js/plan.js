@@ -1,6 +1,6 @@
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { S, put, mutate, exOf } from './state.js';
-import { Icon, ExImg, Header, BackBtn, push, pop, openSheet, confirmSheet, showToast, Empty } from './ui.js';
+import { Icon, ExImg, Header, LargeHeader, BackBtn, push, pop, openSheet, confirmSheet, showToast, Empty } from './ui.js';
 import {
   nutrition, buildWeek, blockAt, weekIndex, suggestGoal, newPlan, sessionToWorkout, completedDays, weightTrend,
   autoAdjust, suggestLoad, alternativesFor, WEEKDAYS, ACTIVITY, GOALS, LEVELS, EQUIP,
@@ -116,7 +116,7 @@ export function PlanTab() {
 
   if (!plan) {
     return html`<div class="page">
-      <${Header} title="Plan" />
+      <${LargeHeader} title="Plan" />
       <div class="pad">
         <div class="card intro">
           <div class="intro-ic"><${Icon} n="calendar" s=30 /></div>
@@ -171,7 +171,7 @@ export function PlanTab() {
   const weekStartTs = plan.start + wk * 7 * 864e5;
 
   return html`<div class="page">
-    <${Header} title="Plan" right=${html`<button class="iconbtn" aria-label="Plan options" onClick=${menu}><${Icon} n="more" /></button>`} />
+    <${LargeHeader} title="Plan" sub=${`Week ${wk + 1}`} right=${html`<button class="iconbtn" aria-label="Plan options" onClick=${menu}><${Icon} n="more" /></button>`} />
     <div class="pad">
       <div class="card goal">
         <div class="goal-h"><span class="mut">${GOALS[p.goal]}</span><button class="txtbtn small" onClick=${() => push({ type: 'planSetup' })}>Edit</button></div>

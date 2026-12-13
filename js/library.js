@@ -60,10 +60,10 @@ function ExList({ list, onPick, selected }) {
   </div>`;
 }
 
-export function LibraryTab() {
+export function LibraryTab({ bare } = {}) {
   const f = useFilter();
   return html`<div class="page">
-    <${Header} title="Exercises" right=${html`<button class="iconbtn" aria-label="New custom exercise" onClick=${() => push({ type: 'customEx' })}><${Icon} n="plus" /></button>`} />
+    ${!bare && html`<${Header} title="Exercises" right=${html`<button class="iconbtn" aria-label="New custom exercise" onClick=${() => push({ type: 'customEx' })}><${Icon} n="plus" /></button>`} />`}
     <${Filters} f=${f} />
     <${ExList} list=${f.list} onPick=${e => push({ type: 'exercise', id: e.id })} />
   </div>`;

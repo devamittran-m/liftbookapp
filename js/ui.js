@@ -32,6 +32,14 @@ const P = {
   minimize: 'M6 9l6 6 6-6',
   body: 'M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5 9h14M12 9v6M9 22l3-7 3 7',
   calendar: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
+  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7',
+  steps: 'M8 3c1.7 0 2.8 2 2.8 4.6S9.6 12.5 8 12.5 5.2 10.2 5.2 7.6 6.3 3 8 3ZM6 14.5h4v1.8a2 2 0 0 1-4 0ZM16 7c1.7 0 2.8 2 2.8 4.6s-1.2 4.9-2.8 4.9-2.8-2.3-2.8-4.9S14.3 7 16 7ZM14 18.5h4v.4a2 2 0 0 1-4 0Z',
+  flame: 'M12 3c.8 3.2 5 5.2 5 10a5 5 0 0 1-10 0c0-2.6 1.4-4.2 2.6-5.3.4 2 1.5 3.1 2.6 3.1 0-3.1-1.1-5 -.2-7.8Z',
+  food: 'M7 3v7M5 3v5a2 2 0 0 0 4 0V3M7 10v11M17 21V3c-2.2 1-3.5 3.3-3.5 6.5V13H17',
+  today: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
+  scale: 'M5 4h14l-1 16H6ZM9 9a3 3 0 0 1 6 0M12 9l1.5-2',
+  sync: 'M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4',
 };
 
 export function Icon({ n, s = 22, w = 2 }) {
@@ -63,6 +71,8 @@ export const nav = { stack: [] };
 export function push(screen) { nav.stack = [...nav.stack, { ...screen, key: Math.random() }]; emit(); }
 export function pop() { nav.stack = nav.stack.slice(0, -1); emit(); }
 export function popAll() { nav.stack = []; emit(); }
+export const tabs = { set: null };
+export function goTab(t) { nav.stack = []; if (tabs.set) tabs.set(t); emit(); }
 
 export function Header({ title, left, right, sub }) {
   return html`<header class="hdr">
@@ -112,13 +122,18 @@ function PromptBody({ initial, run, placeholder }) {
 }
 
 // ---------- Toast ----------
-export const toast = { msg: '', t: 0 };
-export function showToast(msg) {
-  toast.msg = msg; emit();
+export const toast = { msg: '', t: 0, action: null };
+export function showToast(msg, action = null) {
+  toast.msg = msg; toast.action = action; emit();
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => { toast.msg = ''; emit(); }, 2600);
+  toast.t = setTimeout(() => { toast.msg = ''; toast.action = null; emit(); }, action ? 4500 : 2600);
 }
-export const ToastHost = () => toast.msg ? html`<div class="toast">${toast.msg}</div>` : null;
+export const ToastHost = () => toast.msg ? html`<div class="toast">${toast.msg}${toast.action && html`<button onClick=${() => { const a = toast.action; toast.msg = ''; toast.action = null; emit(); a.run(); }}>${toast.action.label}</button>`}</div>` : null;
+
+// Big iOS-style title for the root of each tab
+export function LargeHeader({ title, sub, right }) {
+  return html`<header class="lhdr"><div><small>${sub || ''}</small><h1>${title}</h1></div><div class="hr">${right}</div></header>`;
+}
 
 export function Empty({ icon, title, text, children }) {
   return html`<div class="empty"><div class="empty-ic"><${Icon} n=${icon} s=30 /></div><b>${title}</b><p>${text}</p>${children}</div>`;

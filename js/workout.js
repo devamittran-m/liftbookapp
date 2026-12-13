@@ -5,6 +5,7 @@ import {
 } from './state.js';
 import { Icon, ExImg, Header, BackBtn, push, pop, popAll, openSheet, confirmSheet, promptSheet, showToast, Empty } from './ui.js';
 import { PROGRAMS } from './templates.js';
+import { MicFab } from './voice.js';
 import { setText } from './library.js';
 import {
   uid, toDisplay, fromDisplay, fmtClock, parseClock, fmtDur, fmtBig, fmtW, SET_TYPES, workoutVolume, workoutSets,
@@ -134,7 +135,7 @@ function exerciseMenu({ list, i, update, mode }) {
 }
 
 // ---------- Workout tab (home) ----------
-export function WorkoutTab() {
+export function WorkoutTab({ bare } = {}) {
   const routines = S.routines;
   const folders = S.folders;
   const [closed, setClosed] = useState({});
@@ -172,7 +173,7 @@ export function WorkoutTab() {
   });
 
   return html`<div class="page">
-    <${Header} title="Workout" />
+    ${!bare && html`<${Header} title="Workout" />`}
     <div class="pad">
       <button class="btn primary wide big" onClick=${() => start(null)}><${Icon} n="plus" /> Start empty workout</button>
       <div class="sec-h"><h3>Routines</h3>
@@ -298,6 +299,7 @@ export function LiveWorkout({ onMinimize }) {
       <button class="btn primary wide" onClick=${addEx}><${Icon} n="plus" /> Add exercise</button>
       <button class="btn ghost wide danger" onClick=${() => confirmSheet('Discard this workout? Logged sets will be lost.', 'Discard', () => put('active', null))}>Discard workout</button>
     </div>
+    <${MicFab} mode="live" />
     <${RestBar} />
   </div>`;
 }

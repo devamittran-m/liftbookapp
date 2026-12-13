@@ -1,0 +1,41 @@
+// Activities with MET values from the 2024 Adult Compendium of Physical Activities
+// (pacompendium.com). kcal = (MET − 1) × kg × hours counts only the energy above
+// resting, because resting burn (BMR) is added separately on the dashboard.
+export const ACTS = [
+  { k: 'walk', n: 'Walking', met: 3.5, w: ['walk', 'walked', 'walking', 'stroll'] },
+  { k: 'brisk', n: 'Brisk walking', met: 4.8, w: ['brisk walk', 'power walk', 'fast walk'] },
+  { k: 'hike', n: 'Hiking', met: 6.0, w: ['hike', 'hiked', 'hiking', 'trek', 'trekking'] },
+  { k: 'jog', n: 'Jogging', met: 7.0, w: ['jog', 'jogged', 'jogging'] },
+  { k: 'run', n: 'Running', met: 9.0, w: ['run', 'ran', 'running'] },
+  { k: 'cycle', n: 'Cycling', met: 7.5, w: ['cycle', 'cycled', 'cycling', 'bike', 'biked', 'biking', 'bicycle'] },
+  { k: 'spin', n: 'Stationary bike', met: 6.8, w: ['stationary bike', 'spin', 'spinning', 'exercise bike', 'peloton'] },
+  { k: 'ellip', n: 'Elliptical', met: 5.0, w: ['elliptical', 'cross trainer', 'crosstrainer'] },
+  { k: 'row', n: 'Rowing machine', met: 7.0, w: ['rowing', 'rowed', 'row machine', 'erg'] },
+  { k: 'stairs', n: 'Stair climbing', met: 8.0, w: ['stairs', 'stair', 'stairmaster', 'step mill', 'stepmill'] },
+  { k: 'swim', n: 'Swimming', met: 7.0, w: ['swim', 'swam', 'swimming', 'laps'] },
+  { k: 'hiit', n: 'HIIT / circuit', met: 7.5, w: ['hiit', 'circuit', 'crossfit', 'interval', 'intervals', 'bootcamp', 'boot camp', 'tabata'] },
+  { k: 'weights', n: 'Weight training', met: 5.0, w: ['weights', 'weight training', 'lifting', 'lifted', 'gym', 'strength training'] },
+  { k: 'yoga', n: 'Yoga', met: 3.0, w: ['yoga'] },
+  { k: 'pilates', n: 'Pilates', met: 3.0, w: ['pilates'] },
+  { k: 'stretch', n: 'Stretching / mobility', met: 2.3, w: ['stretch', 'stretching', 'mobility', 'foam roll'] },
+  { k: 'dance', n: 'Dancing', met: 5.0, w: ['dance', 'danced', 'dancing', 'zumba'] },
+  { k: 'football', n: 'Football (soccer)', met: 7.0, w: ['football', 'soccer', 'futsal'] },
+  { k: 'basket', n: 'Basketball', met: 6.5, w: ['basketball', 'hoops'] },
+  { k: 'cricket', n: 'Cricket', met: 4.8, w: ['cricket'] },
+  { k: 'tennis', n: 'Tennis', met: 7.3, w: ['tennis'] },
+  { k: 'badminton', n: 'Badminton', met: 5.5, w: ['badminton'] },
+  { k: 'squash', n: 'Squash', met: 7.3, w: ['squash', 'racquetball'] },
+  { k: 'tt', n: 'Table tennis', met: 4.0, w: ['table tennis', 'ping pong'] },
+  { k: 'volley', n: 'Volleyball', met: 4.0, w: ['volleyball'] },
+  { k: 'boxing', n: 'Boxing / kickboxing', met: 7.8, w: ['boxing', 'kickboxing', 'sparring', 'muay thai'] },
+  { k: 'martial', n: 'Martial arts', met: 7.0, w: ['martial arts', 'karate', 'judo', 'jiu jitsu', 'bjj', 'taekwondo'] },
+  { k: 'climb', n: 'Rock climbing', met: 7.5, w: ['climbing', 'bouldering', 'climbed'] },
+  { k: 'rope', n: 'Jump rope', met: 11.0, w: ['skipping', 'jump rope', 'skip rope', 'skipped'] },
+  { k: 'golf', n: 'Golf (walking)', met: 4.8, w: ['golf'] },
+  { k: 'skate', n: 'Skating', met: 7.0, w: ['skating', 'skate', 'rollerblading'] },
+  { k: 'house', n: 'Housework / cleaning', met: 3.3, w: ['housework', 'cleaning', 'cleaned', 'chores', 'vacuum'] },
+  { k: 'garden', n: 'Gardening', met: 3.8, w: ['gardening', 'garden', 'yard work', 'mowing'] },
+  { k: 'play', n: 'Playing with kids', met: 3.5, w: ['playing with kids', 'played with kids'] },
+];
+
+export const activityKcal = (met, kg, min) => Math.max(0, Math.round((met - 1) * kg * (min / 60)));
