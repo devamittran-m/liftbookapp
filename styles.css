@@ -431,3 +431,4 @@ p { margin: 6px 0; }
 .vex span { background: var(--card2); border-radius: 14px; padding: 6px 10px; font-size: 14px; }
 .toast button { margin-left: 12px; color: var(--acc); font-weight: 700; background: none; }
 .vhost .scrim { z-index: 0; } .vsheet { z-index: 1; }
+.pacewarn { border: 1.5px solid var(--warn); margin-top: 12px; } .pacewarn b { color: var(--warn); } .pacewarn p { font-size: 14px; margin: 6px 0; } .pacewarn .row-btns { flex-wrap: wrap; margin: 8px 0 4px; }

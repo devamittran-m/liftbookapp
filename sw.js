@@ -1,6 +1,6 @@
 // Offline support: app files are cached on install; exercise images are cached
 // as they're viewed (or all at once from Settings).
-const VERSION = 'v3';
+const VERSION = 'v5';
 const APP_CACHE = 'liftbook-app-' + VERSION;
 const IMG_CACHE = 'liftbook-img-v1';
 const APP_FILES = [

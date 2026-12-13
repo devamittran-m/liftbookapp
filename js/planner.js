@@ -58,23 +58,45 @@ export function nutrition(p, kcalAdj = 0) {
   const diff = goalKg - kg;
   if (p.goal === 'lose' || ((p.goal === 'strength' || p.goal === 'fitness' || p.goal === 'recomp') && diff < -1)) {
     dir = -1;
-    ratePct = p.goal === 'lose' ? (bmi >= 30 ? 1.0 : bmi >= 25 ? 0.75 : 0.5) : 0.25;
+    ratePct = p.goal === 'lose' ? (bmi >= 30 ? 1.0 : bmi >= 25 ? 0.75 : 0.5) : 0.5;
   } else if (p.goal === 'gain' || ((p.goal === 'strength' || p.goal === 'fitness') && diff > 1)) {
     dir = 1;
-    ratePct = p.goal === 'gain' ? ({ beginner: 0.5, intermediate: 0.3, advanced: 0.15 }[p.level] || 0.3) : 0.15;
+    ratePct = p.goal === 'gain' ? ({ beginner: 0.5, intermediate: 0.3, advanced: 0.15 }[p.level] || 0.3) : 0.25;
   }
+  const autoPct = ratePct;
+  // Your own pace: kg per week, or a number of weeks to reach the goal weight
+  const custom = Math.abs(diff) > 0.5 && (p.pace === 'rate' && +p.paceKg > 0 ? +p.paceKg
+    : p.pace === 'weeks' && +p.paceWeeks > 0 ? Math.abs(diff) / +p.paceWeeks : 0);
+  if (custom) dir = Math.sign(diff);
+  // Healthy upper limits: lose ≤1% of body weight a week (Helms 2014); gain ≤0.5% (≤0.25% if advanced; Iraki 2019)
+  const loseDir = dir < 0 || (dir === 0 && diff < -0.5);
+  const maxPct = loseDir ? 1.0 : p.level === 'advanced' ? 0.25 : 0.5;
+  const maxKg = kg * maxPct / 100;
+  const recPct = loseDir ? (bmi >= 30 ? 1.0 : bmi >= 25 ? 0.75 : 0.5) : ({ beginner: 0.5, intermediate: 0.3, advanced: 0.15 }[p.level] || 0.3);
+  const recKg = kg * (autoPct || recPct) / 100;
+  const simWeeks = pct => { let w = kg, n = 0; while (loseDir ? w > goalKg : w < goalKg) { w += (loseDir ? -1 : 1) * w * pct / 100; n++; if (n > 520) break; } return n; };
+  const minWeeks = Math.abs(diff) > 0.5 ? simWeeks(maxPct) : null;
   if (dir < 0 && bmi < 18.5) { warn.push('Your BMI is already under 18.5, so the plan keeps you at maintenance instead of a deficit. Talk to a doctor before trying to lose weight.'); dir = 0; ratePct = 0; }
   if (dir < 0 && goalBmi < 18.5) warn.push(`Your goal weight is a BMI of ${goalBmi.toFixed(1)}, which is classed as underweight. Consider a higher goal.`);
   if (+age < 18) warn.push('This planner is designed for adults. Under 18, skip the calorie deficit and get guidance from a coach or doctor.');
 
-  const rateKg = kg * ratePct / 100;
+  let rateKg = dir ? (custom || kg * ratePct / 100) : 0;
+  const fast = !!custom && custom > maxKg + 0.005;
   let kcal = tdee;
-  if (dir < 0) kcal = tdee - Math.min(rateKg * 7700 / 7, tdee * 0.25);
-  else if (dir > 0) kcal = tdee + Math.min(500, Math.max(150, rateKg * 7700 / 7 * 0.6));
+  if (dir < 0) kcal = tdee - (custom ? rateKg * 7700 / 7 : Math.min(rateKg * 7700 / 7, tdee * 0.25));
+  else if (dir > 0) kcal = tdee + (custom ? rateKg * 7700 / 7 * 0.6 : Math.min(500, Math.max(150, rateKg * 7700 / 7 * 0.6)));
   else if (p.goal === 'recomp' && bmi > 25) kcal = tdee - 250;
   kcal += kcalAdj;
-  const floor = Math.max(bmr, p.sex === 'female' ? 1200 : 1500);
-  if (kcal < floor) { kcal = floor; if (dir < 0) warn.push('Calories are held at a safe minimum, so expect slower loss than planned.'); }
+  const floor = p.sex === 'female' ? 1200 : 1500;
+  let floored = false;
+  if (kcal < floor) {
+    kcal = floor; floored = true;
+    if (dir < 0) {
+      rateKg = Math.max(0, (tdee + kcalAdj - floor) * 7 / 7700);
+      warn.push(`Calories can't safely go below ${Math.round(floor).toLocaleString()} kcal a day for you, so you'd lose about ${rateKg.toFixed(2)} kg a week. The timeline uses that.`);
+    }
+  }
+  ratePct = kg ? rateKg / kg * 100 : 0;
 
   // Protein: higher in a deficit; with a high BMI use a reference weight (BMI 25) so the target stays sensible
   const refKg = bmi > 30 ? 25 * m * m : kg;
@@ -83,16 +105,16 @@ export function nutrition(p, kcalAdj = 0) {
   const fat = Math.round(Math.max(0.8 * refKg, kcal * 0.25 / 9) / 5) * 5;
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4 / 5) * 5);
 
-  // Weeks to goal at a % of current weight each week
+  // Weeks to goal: a fixed kg/week if you chose one, otherwise a % of current weight each week
   let weeks = null;
-  if (dir && Math.abs(diff) > 0.5 && Math.sign(diff) === dir) {
-    let w = kg; weeks = 0;
-    while (dir < 0 ? w > goalKg : w < goalKg) { w += dir * w * ratePct / 100; weeks++; if (weeks > 260) break; }
+  if (dir && rateKg > 0 && Math.abs(diff) > 0.5 && Math.sign(diff) === dir) {
+    if (custom && !floored) weeks = Math.ceil(Math.abs(diff) / rateKg - 1e-9);
+    else { let w = kg; weeks = 0; while (dir < 0 ? w > goalKg : w < goalKg) { w += dir * w * ratePct / 100; weeks++; if (weeks > 520) break; } }
   }
   const steps = dir < 0 ? '8,000–10,000' : p.goal === 'fitness' ? '8,000–10,000' : '7,000–9,000';
   return {
     bmr: Math.round(bmr), tdee: Math.round(tdee), kcal: Math.round(kcal / 10) * 10, protein, fat, carbs,
-    dir, ratePct, rateKg, weeks, bmi, steps, warn, gkg,
+    dir, ratePct, rateKg, weeks, bmi, steps, warn, gkg, maxKg, recKg, minWeeks, fast, custom: !!custom, floored, loseDir,
   };
 }
 

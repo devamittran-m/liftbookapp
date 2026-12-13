@@ -15,6 +15,7 @@ const CARDIO_OPTS = { walking: 'Walking', cycling: 'Cycling', rowing: 'Rowing', 
 
 const lbs = () => S.settings.unit === 'lbs';
 const showKg = kg => `${fmtW(kg, S.settings.unit)} ${S.settings.unit}`;
+const showPace = kg => `${fmtW(kg, S.settings.unit, 2)} ${S.settings.unit}`;
 
 // ---------- Setup form ----------
 export function PlanSetup() {
@@ -23,8 +24,9 @@ export function PlanSetup() {
   const p0 = editing ? S.plan.profile : {
     sex: 'male', age: '', cm: '', kg: lastBody ? lastBody.kg : '', goalKg: '', goal: '', level: 'beginner', days: 3,
     minutes: 60, equip: 'gym', bar: true, activity: 'light', cardio: 'walking', areas: [], priority: [],
+    pace: 'auto', paceKg: '', paceWeeks: '',
   };
-  const [p, setP] = useState(() => ({ ...p0 }));
+  const [p, setP] = useState(() => ({ pace: 'auto', paceKg: '', paceWeeks: '', ...p0 }));
   const [goalTouched, setGoalTouched] = useState(editing);
   const set = patch => setP(o => {
     const n = { ...o, ...patch };
@@ -42,7 +44,9 @@ export function PlanSetup() {
   const ok = p.age >= 14 && p.age <= 90 && p.cm >= 120 && p.cm <= 230 && p.kg >= 35 && p.kg <= 300 && p.goal;
   const save = () => {
     if (!ok) { showToast('Fill in age, height, weight and goal'); return; }
-    const prof = { ...p, age: +p.age, cm: Math.round(+p.cm), kg: +p.kg, goalKg: +p.goalKg || +p.kg, days: +p.days, minutes: +p.minutes };
+    const prof = { ...p, age: +p.age, cm: Math.round(+p.cm), kg: +p.kg, goalKg: +p.goalKg || +p.kg, days: +p.days, minutes: +p.minutes,
+      paceKg: +p.paceKg || '', paceWeeks: +p.paceWeeks || '' };
+    if ((prof.pace === 'rate' && !prof.paceKg) || (prof.pace === 'weeks' && !prof.paceWeeks)) prof.pace = 'auto';
     if (editing) mutate('plan', pl => { pl.profile = prof; });
     else put('plan', newPlan(prof));
     if (!lastBody || Math.abs(lastBody.kg - prof.kg) > 0.05 || Date.now() - lastBody.t > 864e5) mutate('body', l => { l.push({ id: uid(), t: Date.now(), kg: prof.kg }); });
@@ -71,6 +75,27 @@ export function PlanSetup() {
       </div>
       <label>Main goal<select value=${p.goal} onChange=${e => { setGoalTouched(true); set({ goal: e.target.value }); }}>
         <option value="" disabled>Choose…</option>${Object.entries(GOALS).map(([k, v]) => html`<option value=${k}>${v}</option>`)}</select></label>
+      ${n && Math.abs((+p.goalKg || +p.kg) - +p.kg) > 0.5 && html`
+        <div class="lbl">How fast?<${Seg} k="pace" opts=${[['auto', 'Recommended'], ['rate', `${S.settings.unit} per week`], ['weeks', 'Weeks to goal']]} /></div>
+        ${p.pace === 'auto' && html`<p class="mut small">Recommended for you: ${showPace(n.recKg)} a week${n.weeks ? ` (about ${n.weeks} weeks)` : ''}. The healthy maximum is ${showPace(n.maxKg)} a week.</p>`}
+        ${p.pace === 'rate' && html`<label>${n.loseDir ? 'Lose' : 'Gain'} per week (${S.settings.unit})
+          <input inputmode="decimal" placeholder=${`e.g. ${wIn(n.recKg)}`} value=${p.paceKg === '' ? '' : wIn(p.paceKg)} onInput=${e => { const v = e.target.value.replace(',', '.'); set({ paceKg: v === '' ? '' : wOut(v) }); }} /></label>
+          ${+p.paceKg > 0 && n.weeks && html`<p class="mut small">About ${n.weeks} weeks · around ${fmtDate(Date.now() + n.weeks * 7 * 864e5, { day: 'numeric', month: 'short', year: 'numeric' })}</p>`}`}
+        ${p.pace === 'weeks' && html`<label>Reach ${showKg(+p.goalKg)} in how many weeks?
+          <input inputmode="numeric" placeholder=${n.minWeeks ? `at least ${n.minWeeks}` : ''} value=${p.paceWeeks} onInput=${e => set({ paceWeeks: e.target.value.replace(/\D/g, '') })} /></label>
+          ${+p.paceWeeks > 0 && html`<p class="mut small">That's ${showPace(Math.abs((+p.goalKg || +p.kg) - +p.kg) / +p.paceWeeks)} a week · by ${fmtDate(Date.now() + +p.paceWeeks * 7 * 864e5, { day: 'numeric', month: 'short', year: 'numeric' })}</p>`}`}
+        ${n.fast && html`<div class="card pacewarn">
+          <b>That's faster than is healthy</b>
+          <p>${showPace(n.custom ? (p.pace === 'weeks' ? Math.abs((+p.goalKg || +p.kg) - +p.kg) / +p.paceWeeks : +p.paceKg) : n.rateKg)} a week is above the safe limit for you of about <b>${showPace(n.maxKg)} a week</b> (${n.loseDir ? '1% of your body weight' : `${p.level === 'advanced' ? '0.25' : '0.5'}% of your body weight`}).
+            ${n.loseDir ? ' Losing faster mostly costs muscle, makes training harder and is more likely to come back.' : ' Gaining faster mostly adds fat, not muscle.'}
+            ${n.minWeeks ? ` A healthy timeline is at least ${n.minWeeks} weeks.` : ''}</p>
+          <div class="row-btns">
+            <button type="button" class="btn primary sm" onClick=${() => set({ pace: 'rate', paceKg: Math.round(n.maxKg * 100) / 100 })}>Use ${showPace(n.maxKg)}/week</button>
+            ${n.minWeeks && html`<button type="button" class="btn sm" onClick=${() => set({ pace: 'weeks', paceWeeks: String(n.minWeeks) })}>Use ${n.minWeeks} weeks</button>`}
+          </div>
+          <p class="mut small">You can keep your pace anyway. The plan will follow it, but calories never go below ${p.sex === "female" ? "1,200" : "1,500"} kcal a day.</p>
+        </div>`}
+      `}
       <label>Daily activity outside workouts<select value=${p.activity} onChange=${e => set({ activity: e.target.value })}>${Object.entries(ACTIVITY).map(([k, v]) => html`<option value=${k}>${v.label}</option>`)}</select></label>
 
       <h3>Training</h3>
@@ -88,7 +113,7 @@ export function PlanSetup() {
 
       ${n && html`<div class="card preview">
         <b>${n.kcal.toLocaleString()} kcal · ${n.protein} g protein a day</b>
-        <span class="mut">${n.dir < 0 ? `Lose about ${showKg(n.rateKg)} a week` : n.dir > 0 ? `Gain about ${showKg(n.rateKg)} a week` : 'Hold your weight steady'}${n.weeks ? ` · about ${n.weeks} weeks to goal` : ''}</span>
+        <span class="mut">${n.dir < 0 ? `Lose about ${showPace(n.rateKg)} a week` : n.dir > 0 ? `Gain about ${showPace(n.rateKg)} a week` : 'Hold your weight steady'}${n.weeks ? ` · about ${n.weeks} weeks to goal` : ''}</span>
         ${n.warn.map(w => html`<span class="warn">${w}</span>`)}
       </div>`}
       <button class="btn primary wide big" disabled=${!ok} onClick=${save}>${editing ? 'Update plan' : 'Build my plan'}</button>
@@ -176,7 +201,8 @@ export function PlanTab() {
       <div class="card goal">
         <div class="goal-h"><span class="mut">${GOALS[p.goal]}</span><button class="txtbtn small" onClick=${() => push({ type: 'planSetup' })}>Edit</button></div>
         <div class="goal-w"><b>${showKg(latestKg)}</b>${Math.abs(toGo) > 0.4 && html`<span class="arrow">→</span><b>${showKg(p.goalKg)}</b>`}</div>
-        <p class="mut">${n.weeks ? `About ${n.weeks} weeks at ${showKg(n.rateKg)}/week${eta ? ` · around ${fmtDate(eta, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}` : n.dir === 0 ? 'Keep weight steady while you get stronger and leaner.' : 'Goal weight reached. Edit your goal to set a new one.'}</p>
+        <p class="mut">${n.weeks ? `About ${n.weeks} weeks at ${showPace(n.rateKg)}/week${eta ? ` · around ${fmtDate(eta, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}` : n.dir === 0 ? 'Keep weight steady while you get stronger and leaner.' : 'Goal weight reached. Edit your goal to set a new one.'}</p>
+        ${n.fast && html`<p class="warn">Your chosen pace is faster than the healthy limit of ${showPace(n.maxKg)}/week. Edit to change it.</p>`}
         ${trend && html`<p class="trend">Last 4 weeks: <b>${trend.perWeek >= 0 ? '+' : '−'}${showKg(Math.abs(trend.perWeek))}/week</b>${n.dir ? ` (plan: ${n.dir > 0 ? '+' : '−'}${showKg(n.rateKg)})` : ''}</p>`}
         ${!trend && html`<p class="mut small">Log your weight 3–4 times a week (Progress tab or below) so calories can adjust at each new block.</p>`}
         <${QuickWeigh} />
