@@ -1,13 +1,13 @@
 // Offline support: app files are cached on install; exercise images are cached
 // as they're viewed (or all at once from Settings).
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP_CACHE = 'liftbook-app-' + VERSION;
 const IMG_CACHE = 'liftbook-img-v1';
 const APP_FILES = [
   './', 'index.html', 'styles.css', 'manifest.json', 'exercises.json', 'images.json',
   'vendor/preact-htm.js', 'js/app.js', 'js/state.js', 'js/store.js', 'js/util.js', 'js/ui.js',
   'js/charts.js', 'js/library.js', 'js/workout.js', 'js/history.js', 'js/progress.js',
-  'js/offline.js', 'js/templates.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'js/offline.js', 'js/templates.js', 'js/plan.js', 'js/planner.js', 'js/planner-data.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', e => {

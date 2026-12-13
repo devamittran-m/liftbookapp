@@ -36,7 +36,7 @@ async function set(key, val) {
   });
 }
 
-export const KEYS = ['workouts', 'routines', 'folders', 'custom', 'settings', 'active', 'body'];
+export const KEYS = ['workouts', 'routines', 'folders', 'custom', 'settings', 'active', 'body', 'plan'];
 
 export const DEFAULTS = {
   workouts: [],
@@ -46,6 +46,7 @@ export const DEFAULTS = {
   settings: { unit: 'kg', rest: 90, distUnit: 'km', imagesCached: false, lastExport: 0 },
   active: null,
   body: [],
+  plan: null,
 };
 
 export async function loadAll() {

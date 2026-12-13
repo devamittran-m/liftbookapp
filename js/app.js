@@ -4,6 +4,7 @@ import { nav, SheetHost, ToastHost, Icon } from './ui.js';
 import { LibraryTab, Picker, ExerciseDetail, CustomEx } from './library.js';
 import { WorkoutTab, ProgramDetail, RoutineEditor, LiveWorkout, FinishWorkout, WorkoutDetail, EditWorkout, MiniBar } from './workout.js';
 import { HistoryTab } from './history.js';
+import { PlanTab, PlanSetup, PlanDay, PlanScience } from './plan.js';
 import { ProgressTab, Settings } from './progress.js';
 import { registerSW } from './offline.js';
 import { requestPersist } from './store.js';
@@ -11,6 +12,7 @@ import { beep } from './util.js';
 
 const TABS = [
   ['workout', 'Workout', 'dumbbell', WorkoutTab],
+  ['plan', 'Plan', 'calendar', PlanTab],
   ['library', 'Exercises', 'list', LibraryTab],
   ['history', 'History', 'clock', HistoryTab],
   ['progress', 'Progress', 'chart', ProgressTab],
@@ -28,6 +30,9 @@ function Screen({ s }) {
     case 'workoutDone': return html`<${WorkoutDetail} id=${s.id} fresh />`;
     case 'editWorkout': return html`<${EditWorkout} id=${s.id} />`;
     case 'settings': return html`<${Settings} />`;
+    case 'planSetup': return html`<${PlanSetup} />`;
+    case 'planDay': return html`<${PlanDay} week=${s.week} day=${s.day} />`;
+    case 'planScience': return html`<${PlanScience} />`;
     default: return null;
   }
 }

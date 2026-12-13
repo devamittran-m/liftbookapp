@@ -158,6 +158,7 @@ export function Settings() {
         <button class="li danger" onClick=${() => confirmSheet('Delete ALL workouts, routines and settings from this phone? Export a backup first if you might want them.', 'Delete everything', () => {
           for (const k of ['workouts', 'routines', 'folders', 'custom', 'body']) put(k, []);
           put('active', null);
+          put('plan', null);
           showToast('All data deleted');
         })}><${Icon} n="trash" s=18 /><span>Delete all data</span></button>
       </div>
