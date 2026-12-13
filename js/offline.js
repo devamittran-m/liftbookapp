@@ -38,8 +38,34 @@ export async function cacheAllImages(onProgress) {
   }
 }
 
+export const APP_VERSION = 7;
+let reg = null;
 export function registerSW() {
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed', e));
-  }
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  let reloading = false;
+  // A new version took over: reload once so you're running it
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    reg = r;
+    r.update().catch(() => {});
+  }).catch(e => console.warn('SW failed', e));
+  // iPhone resumes home-screen apps without reloading, so check again whenever the app comes back
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && reg) reg.update().catch(() => {});
+  });
+}
+
+export async function checkForUpdate() {
+  try {
+    if (reg) await reg.update();
+    const fresh = await fetch('sw.js', { cache: 'no-store' }).then(r => r.text());
+    const m = fresh.match(/VERSION = 'v(\d+)'/);
+    const latest = m ? +m[1] : APP_VERSION;
+    if (latest > APP_VERSION) { location.reload(); return 'updating'; }
+    return 'latest';
+  } catch (e) { return 'offline'; }
 }

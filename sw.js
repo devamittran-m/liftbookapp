@@ -1,6 +1,6 @@
 // Offline support: app files are cached on install; exercise images are cached
 // as they're viewed (or all at once from Settings).
-const VERSION = 'v6';
+const VERSION = 'v7';
 const APP_CACHE = 'liftbook-app-' + VERSION;
 const IMG_CACHE = 'liftbook-img-v1';
 const APP_FILES = [
@@ -33,12 +33,19 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // App files: cache first, refresh in the background so updates arrive on next launch
+  // App files: network first (so updates arrive straight away), cache when offline or slow
   e.respondWith(caches.open(APP_CACHE).then(async c => {
+    const net = fetch(e.request, { cache: 'no-store' }).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
+    const timeout = new Promise(res => setTimeout(() => res(null), 4000));
+    try {
+      const r = await Promise.race([net, timeout]);
+      if (r) return r;
+    } catch (err) {}
     const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
-    if (hit) { e.waitUntil(net); return hit; }
-    const r = await net;
-    return r || (e.request.mode === 'navigate' ? c.match('index.html') : Response.error());
+    if (hit) return hit;
+    try { return await net; } catch (err) {}
+    return e.request.mode === 'navigate' ? (await c.match('index.html')) || Response.error() : Response.error();
   }));
 });
+
+self.addEventListener('message', e => { if (e.data === 'version') e.source.postMessage({ version: VERSION }); });

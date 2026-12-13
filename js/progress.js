@@ -6,7 +6,7 @@ import { exportData, parseImport, requestPersist } from './store.js';
 import {
   weekStart, workoutVolume, fmtBig, fmtW, groupOf, MUSCLE_GROUPS, isWorkSet, download, fromDisplay, toDisplay, fmtDate, uid,
 } from './util.js';
-import { cacheAllImages, imageCacheState } from './offline.js';
+import { cacheAllImages, imageCacheState, APP_VERSION, checkForUpdate } from './offline.js';
 
 export function ProgressTab({ bare } = {}) {
   const unit = S.settings.unit;
@@ -179,6 +179,11 @@ export function Settings() {
       </div>
       <p class="mut small">Your workouts are stored only on this phone. Export a backup now and then and save it to iCloud Drive or Files.</p>
       <p class="mut small">Exercise photos and instructions: free-exercise-db (public domain).</p>
+      <h3>App</h3>
+      <div class="card list">
+        <div class="li"><span>Version</span><b>${APP_VERSION}</b></div>
+        <button class="li" onClick=${async () => { showToast('Checking…'); const r = await checkForUpdate(); showToast(r === 'latest' ? 'You have the latest version' : r === 'offline' ? 'No connection, try again later' : 'Updating…'); }}><${Icon} n="sync" s=18 /><span>Check for updates</span></button>
+      </div>
     </div>
   </div>`;
 }
